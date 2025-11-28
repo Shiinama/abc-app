@@ -5,8 +5,32 @@
 
 import { Platform } from 'react-native';
 
-const tintColorLight = '#0a7ea4';
-const tintColorDark = '#fff';
+const tintColorLight = '#0a7ea4'
+const tintColorDark = '#fff'
+
+export const palette = {
+  night: '#0B0F2B',
+  deep: '#11173D',
+  neon: '#7CF2C4',
+  gold: '#FFC857',
+  coral: '#FF7B9C',
+  sky: '#71D8FF',
+  ocean: '#8ED3FF',
+  bubble: '#B7E8FF',
+  melon: '#FFB8B1',
+  lime: '#9EF0A0',
+  peach: '#FFD8A8',
+  violet: '#C4B4FF',
+  text: '#F8FAFF',
+  muted: 'rgba(248,250,255,0.75)',
+  frostLight: 'rgba(248,250,255,0.06)',
+  frost: 'rgba(248,250,255,0.08)',
+  frostBold: 'rgba(248,250,255,0.12)',
+  frostPop: 'rgba(248,250,255,0.18)',
+  frostSolid: 'rgba(248,250,255,0.92)',
+  nightTint: 'rgba(11,15,43,0.12)',
+  nightShade: 'rgba(11,15,43,0.28)',
+}
 
 export const Colors = {
   light: {
@@ -25,7 +49,7 @@ export const Colors = {
     tabIconDefault: '#9BA1A6',
     tabIconSelected: tintColorDark,
   },
-};
+}
 
 export const Fonts = Platform.select({
   ios: {
