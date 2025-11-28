@@ -1,9 +1,10 @@
 import * as Speech from 'expo-speech'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Text, View, type LayoutRectangle } from 'react-native'
+import { Text, useWindowDimensions, View, type LayoutRectangle } from 'react-native'
 
 import { sleep } from '@/lib/utils'
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import { Gesture, GestureDetector } from 'react-native-gesture-handler'
+import Animated, { clamp, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import type { TemplateGameProps } from './common'
 import { styles } from './styles'
 
@@ -13,7 +14,6 @@ const MIN_LETTER_GAP = 20
 type ScatterTarget = { x: number; y: number; angle: number }
 
 // 根据字母数量生成均匀扇区方向（角度制更直观），仅返回角度（度数）
-// gapDeg 表示每个扇区之间的空白角度，用于象限安全间隔
 const buildDirections = (count: number, gapDeg: number) => {
   const stepDeg = count ? 360 / count : 0
   const usableDeg = Math.max(0, stepDeg - gapDeg)
@@ -36,23 +36,29 @@ const buildScatterTargets = (count: number, width: number, height: number) => {
     y: Math.max(-radiusY, Math.min(radiusY, candidate.y)), // 限制 y
   })
 
-  const radial = Math.min(radiusX, radiusY) // 最远可用半径（按当前宽高计算）
-  const baseX = Math.min(radiusX, radial) // x 半径
-  const baseY = Math.min(radiusY, radial) // y 半径
-
   const targets: ScatterTarget[] = [] // 承载所有目标点
   for (let idx = 0; idx < count; idx++) {
     const angleDeg = directions[idx % directions.length] // 当前扇区角度（度）
     const angleRad = (angleDeg * Math.PI) / 180 // 弧度
+    // 针对当前象限计算可用半径（避免用统一半径导致超界或缩得过小）
+    const cos = Math.cos(angleRad)
+    const sin = Math.sin(angleRad)
+    const radiusForAngle = Math.min(
+      radiusX === 0 || cos === 0 ? Number.POSITIVE_INFINITY : Math.abs(radiusX / cos),
+      radiusY === 0 || sin === 0 ? Number.POSITIVE_INFINITY : Math.abs(radiusY / sin)
+    )
+
+    const radiusJitter = 0.5 + Math.random() * 0.5 // 50的随机半径
+    const tiltDeg = (Math.random() - 0.5) * 15 // -6~6 度的随机倾斜
 
     const candidate = clampToBounds({
-      x: Math.cos(angleRad) * baseX, // 计算 x
-      y: Math.sin(angleRad) * baseY, // 计算 y
+      x: cos * radiusForAngle * radiusJitter, // 计算 x
+      y: sin * radiusForAngle * radiusJitter, // 计算 y
     })
 
     targets.push({
       ...candidate, // 坐标
-      angle: 0, // 固定角度，无额外随机
+      angle: tiltDeg, // 轻微随机旋转
     })
   }
   return targets // 返回目标点集合
@@ -72,6 +78,10 @@ const LetterFlash = ({
   const tx = useSharedValue(0)
   const ty = useSharedValue(0)
   const rotate = useSharedValue(0)
+  const { width, height } = useWindowDimensions()
+
+  const prevTranslationX = useSharedValue(0)
+  const prevTranslationY = useSharedValue(0)
 
   useEffect(() => {
     if (scatter) {
@@ -89,10 +99,27 @@ const LetterFlash = ({
     transform: [{ translateX: tx.value }, { translateY: ty.value }, { rotate: `${rotate.value}deg` }],
   }))
 
+  const pan = Gesture.Pan()
+    .minDistance(1)
+    .onStart(() => {
+      prevTranslationX.value = tx.value
+      prevTranslationY.value = ty.value
+    })
+    .onUpdate(event => {
+      const maxTranslateX = width / 2 - 50
+      const maxTranslateY = height / 2 - 50
+
+      tx.value = clamp(prevTranslationX.value + event.translationX, -maxTranslateX, maxTranslateX)
+      ty.value = clamp(prevTranslationY.value + event.translationY, -maxTranslateY, maxTranslateY)
+    })
+    .runOnJS(true)
+
   return (
-    <Animated.View pointerEvents="none" style={[styles.slotActiveOverlay, animatedStyle]}>
-      <Text style={[styles.slotGhostText, { color }]}>{char}</Text>
-    </Animated.View>
+    <GestureDetector gesture={pan}>
+      <Animated.View pointerEvents="none" style={[styles.slotActiveOverlay, animatedStyle]}>
+        <Text style={[styles.slotGhostText, { color }]}>{char}</Text>
+      </Animated.View>
+    </GestureDetector>
   )
 }
 

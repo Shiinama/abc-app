@@ -243,7 +243,7 @@ export const styles = StyleSheet.create({
   },
   slotGhostText: {
     fontWeight: '900',
-    fontSize: 48,
+    fontSize: 60,
     color: palette.nightShade,
   },
   slotActiveOverlay: {
