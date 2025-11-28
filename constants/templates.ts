@@ -1,27 +1,27 @@
-import { palette } from './theme';
+import { palette } from './theme'
 
 export type TemplateStep = {
-  id: string;
-  label: string;
-  mechanic: 'listen' | 'match' | 'pick' | 'drag' | 'chant';
-  duration: string;
-  goal: string;
-  reward: string;
-};
+  id: string
+  label: string
+  mechanic: 'listen' | 'match' | 'pick' | 'drag' | 'chant'
+  duration: string
+  goal: string
+  reward: string
+}
 
 export type TemplateSchema = {
-  slug: string;
-  name: string;
-  tagline: string;
-  accent: string;
-  background: string;
-  mascot: string;
-  sparkle: string;
-  contentPack: string[];
-  promise: string;
-  rounds: number;
-  steps: TemplateStep[];
-};
+  slug: string
+  name: string
+  tagline: string
+  accent: string
+  background: string
+  mascot: string
+  sparkle: string
+  contentPack: string[]
+  promise: string
+  rounds: number
+  steps: TemplateStep[]
+}
 
 export const templateSchemas: Record<string, TemplateSchema> = {
   'word-magic': {
@@ -222,7 +222,7 @@ export const templateSchemas: Record<string, TemplateSchema> = {
     background: palette.lime,
     mascot: '🧩',
     sparkle: '💫',
-    contentPack: ['xixi'],
+    contentPack: ['xixidd'],
     promise: '听一遍单词，把散落的字母拖到正确位置，自动播报帮孩子建立音形连结。',
     rounds: 7,
     steps: [
@@ -252,4 +252,4 @@ export const templateSchemas: Record<string, TemplateSchema> = {
       },
     ],
   },
-};
+}

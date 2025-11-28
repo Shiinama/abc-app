@@ -1,39 +1,124 @@
 import * as Speech from 'expo-speech'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { LayoutRectangle } from 'react-native'
 import { Text, View } from 'react-native'
 
 import { sleep } from '@/lib/utils'
+import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import type { TemplateGameProps } from './common'
 import { styles } from './styles'
 
-const LetterFlash = ({ char, color }: { char: string; color: string }) => {
-  const opacity = useSharedValue(1)
-  const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value }))
+const SLOT_FONT_SIZE = 60
+const MIN_LETTER_GAP = 20
+
+type ScatterTarget = { x: number; y: number; angle: number }
+
+// 根据字母数量生成均匀扇区方向（角度制更直观），仅返回角度（度数）
+// gapDeg 表示每个扇区之间的空白角度，用于象限安全间隔
+const buildDirections = (count: number, gapDeg: number) => {
+  const stepDeg = count ? 360 / count : 0
+  const usableDeg = Math.max(0, stepDeg - gapDeg)
+  return Array.from({ length: count }, (_, i) => {
+    const start = i * stepDeg + gapDeg / 2
+    return start + usableDeg / 2
+  })
+}
+
+// 生成不会越界且保持间距的散落目标：直接按宽高等分扇区
+const buildScatterTargets = (count: number, width: number, height: number) => {
+  const gapDeg = Math.min(30, MIN_LETTER_GAP) // 每个扇区之间保留的空白角度
+  const directions = buildDirections(count, gapDeg) // 按字母数量等分 360°，带空白
+  const margin = MIN_LETTER_GAP + SLOT_FONT_SIZE / 2 // 边距，防止越界
+  const radiusX = Math.max(0, width / 2 - margin) // 横向可用半径
+  const radiusY = Math.max(0, height / 2 - margin) // 纵向可用半径
+
+  const clampToBounds = (candidate: { x: number; y: number }) => ({
+    x: Math.max(-radiusX, Math.min(radiusX, candidate.x)), // 限制 x
+    y: Math.max(-radiusY, Math.min(radiusY, candidate.y)), // 限制 y
+  })
+
+  const radial = Math.min(radiusX, radiusY) // 最远可用半径（按当前宽高计算）
+  const baseX = Math.min(radiusX, radial) // x 半径
+  const baseY = Math.min(radiusY, radial) // y 半径
+
+  const targets: ScatterTarget[] = [] // 承载所有目标点
+  for (let idx = 0; idx < count; idx++) {
+    const angleDeg = directions[idx % directions.length] // 当前扇区角度（度）
+    const angleRad = (angleDeg * Math.PI) / 180 // 弧度
+
+    console.log({
+      x: Math.cos(angleRad) * baseX, // 计算 x
+      y: Math.sin(angleRad) * baseY, // 计算 y
+    })
+    const candidate = clampToBounds({
+      x: Math.cos(angleRad) * baseX, // 计算 x
+      y: Math.sin(angleRad) * baseY, // 计算 y
+    })
+
+    targets.push({
+      ...candidate, // 坐标
+      angle: 0, // 固定角度，无额外随机
+    })
+  }
+  return targets // 返回目标点集合
+}
+
+const LetterFlash = ({
+  char,
+  color,
+  scatter,
+  target,
+}: {
+  char: string
+  color: string
+  scatter: boolean
+  target: ScatterTarget
+}) => {
+  const tx = useSharedValue(0)
+  const ty = useSharedValue(0)
+  const rotate = useSharedValue(0)
 
   useEffect(() => {
-    opacity.value = withTiming(1, { duration: 300, easing: Easing.in(Easing.quad) })
-  }, [opacity])
+    if (scatter) {
+      tx.value = withTiming(target.x, { duration: 700, easing: Easing.out(Easing.cubic) })
+      ty.value = withTiming(target.y, { duration: 700, easing: Easing.out(Easing.cubic) })
+      rotate.value = withTiming(target.angle, { duration: 600, easing: Easing.out(Easing.cubic) })
+    } else {
+      tx.value = 0
+      ty.value = 0
+      rotate.value = 0
+    }
+  }, [scatter, target.angle, target.x, target.y, rotate, tx, ty])
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: tx.value }, { translateY: ty.value }, { rotate: `${rotate.value}deg` }],
+  }))
+
+  const panGesture = Gesture.Pan().onEnd(e => {
+    console.log('Pan ended', e)
+  })
 
   return (
-    <Animated.View pointerEvents="none" style={[styles.slotActiveOverlay, animatedStyle]}>
-      <Text style={[styles.slotGhostText, { color }]}>{char}</Text>
-    </Animated.View>
+    <GestureDetector gesture={panGesture}>
+      <Animated.View pointerEvents="none" style={[styles.slotActiveOverlay, animatedStyle]}>
+        <Text style={[styles.slotGhostText, { color }]}>{char}</Text>
+      </Animated.View>
+    </GestureDetector>
   )
 }
 
 const LetterDropGame = ({ accent, contentPack, rounds }: TemplateGameProps) => {
   const [currentIndex, setCurrentState] = useState(0)
   const [spokenCount, setSpokenCount] = useState(0)
+  const [scatter, setScatter] = useState(false)
+  const [scatterTargets, setScatterTargets] = useState<ScatterTarget[]>([])
 
   const word = useMemo(() => {
     return contentPack[currentIndex]
   }, [contentPack, currentIndex])
   const letters = useMemo(() => word.split(''), [word])
 
-  const targetRowOffset = useRef({ x: 0, y: 0 })
-  const slotLayouts = useRef<(LayoutRectangle | null)[]>([])
+  const targetRowOffset = useRef({ width: 0, height: 0 })
 
   useEffect(() => {
     let cancelled = false
@@ -50,11 +135,19 @@ const LetterDropGame = ({ accent, contentPack, rounds }: TemplateGameProps) => {
     const sequence = async () => {
       if (!letters.length) return
       setSpokenCount(0)
+      setScatter(false)
+      setScatterTargets(letters.map(() => ({ x: 0, y: 0, angle: 0 })))
       for (let idx = 0; idx < letters.length; idx++) {
         setSpokenCount(idx + 1)
         await speakLetter(letters[idx])
         if (cancelled) break
         await sleep(160)
+      }
+      if (!cancelled) {
+        setScatterTargets(
+          buildScatterTargets(letters.length, targetRowOffset.current.width, targetRowOffset.current.height)
+        )
+        setScatter(true)
       }
     }
 
@@ -66,27 +159,29 @@ const LetterDropGame = ({ accent, contentPack, rounds }: TemplateGameProps) => {
   }, [letters])
 
   return (
-    <View style={[styles.gameSurface, { paddingBottom: 18 }]}>
+    <View style={[styles.gameSurface]}>
       <View
         style={styles.targetRow}
         onLayout={event => {
           targetRowOffset.current = {
-            x: event.nativeEvent.layout.x,
-            y: event.nativeEvent.layout.y,
+            height: event.nativeEvent.layout.height,
+            width: event.nativeEvent.layout.width,
           }
         }}
       >
         {letters.map((char, idx) => {
           return (
-            <View
-              key={char + idx}
-              style={styles.targetSlot}
-              onLayout={event => {
-                slotLayouts.current[idx] = event.nativeEvent.layout
-              }}
-            >
+            <View key={char + idx} style={styles.targetSlot}>
               <Text style={[styles.slotGhostText]}>{char}</Text>
-              {idx < spokenCount && <LetterFlash key={`${char}-${idx}`} char={char} color={accent} />}
+              {idx < spokenCount && (
+                <LetterFlash
+                  key={`${char}-${idx}`}
+                  char={char}
+                  color={accent}
+                  scatter={scatter}
+                  target={scatterTargets[idx] || { x: 0, y: 0, angle: 0 }}
+                />
+              )}
             </View>
           )
         })}

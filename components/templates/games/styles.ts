@@ -234,7 +234,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     marginBottom: 100,
-    gap: 20,
+    gap: 10,
   },
   targetSlot: {
     alignItems: 'center',
@@ -243,7 +243,7 @@ export const styles = StyleSheet.create({
   },
   slotGhostText: {
     fontWeight: '900',
-    fontSize: 60,
+    fontSize: 48,
     color: palette.nightShade,
   },
   slotActiveOverlay: {

@@ -30,7 +30,7 @@ export default function TaskScreen() {
             <RoundProgress accent={template.accent} current={progressCurrent} total={progressTotal} />
           </View>
         </View>
-        <View style={[styles.gameWrap, { shadowColor: template.accent }]}>
+        <View style={styles.gameWrap}>
           <GameComponent
             accent={template.accent}
             background={template.background}
@@ -81,12 +81,5 @@ const styles = StyleSheet.create({
   },
   gameWrap: {
     flex: 1,
-    marginTop: 10,
-    borderRadius: 24,
-    overflow: 'hidden',
-    shadowColor: palette.night,
-    shadowOpacity: 0.16,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 12 },
   },
 })
