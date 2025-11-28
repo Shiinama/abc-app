@@ -1,24 +1,31 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
-import { Dimensions, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
-import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons'
+import { useRouter } from 'expo-router'
+import { useMemo } from 'react'
+import { Dimensions, Pressable, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import Animated, {
+  Extrapolation,
+  interpolate,
+  SharedValue,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated'
+import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { palette } from '../constants/theme';
+import { palette } from '../constants/theme'
 
 const tools = [
   { label: '学习记录', icon: 'auto-graph' },
   { label: '家长指南', icon: 'family-restroom' },
   { label: '小奖池', icon: 'emoji-events' },
   { label: '放松一下', icon: 'self-improvement' },
-];
+]
 
 const focusBadges = [
   { label: '今日累计 12 星', icon: 'grade', color: palette.gold },
   { label: '语感节奏', icon: 'graphic-eq', color: palette.sky },
   { label: '手眼互动', icon: 'touch-app', color: palette.neon },
-];
+]
 
 const adventureTracks = [
   {
@@ -93,30 +100,26 @@ const adventureTracks = [
     reward: '拼好送彩带',
     vibe: '绿色跳跳岛',
   },
-];
+]
 
-type Track = (typeof adventureTracks)[number];
+type Track = (typeof adventureTracks)[number]
 
 type AdventureCardProps = {
-  track: Track;
-  idx: number;
-  cardWidth: number;
-  gap: number;
-  scrollX: Animated.SharedValue<number>;
-  onPress: () => void;
-};
+  track: Track
+  idx: number
+  cardWidth: number
+  gap: number
+  scrollX: SharedValue<number>
+  onPress: () => void
+}
 
 const AdventureCard = ({ track, idx, cardWidth, gap, scrollX, onPress }: AdventureCardProps) => {
   const animatedStyle = useAnimatedStyle(() => {
-    const inputRange = [
-      (idx - 1) * (cardWidth + gap),
-      idx * (cardWidth + gap),
-      (idx + 1) * (cardWidth + gap),
-    ];
-    const scale = interpolate(scrollX.value, inputRange, [0.92, 1, 0.92], Extrapolation.CLAMP);
-    const translateY = interpolate(scrollX.value, inputRange, [20, 6, 20], Extrapolation.CLAMP);
-    return { transform: [{ scale }, { translateY }] };
-  }, [cardWidth, gap, idx, scrollX]);
+    const inputRange = [(idx - 1) * (cardWidth + gap), idx * (cardWidth + gap), (idx + 1) * (cardWidth + gap)]
+    const scale = interpolate(scrollX.value, inputRange, [0.92, 1, 0.92], Extrapolation.CLAMP)
+    const translateY = interpolate(scrollX.value, inputRange, [20, 6, 20], Extrapolation.CLAMP)
+    return { transform: [{ scale }, { translateY }] }
+  }, [cardWidth, gap, idx, scrollX])
 
   return (
     <Pressable onPress={onPress} style={{ width: cardWidth }}>
@@ -142,7 +145,7 @@ const AdventureCard = ({ track, idx, cardWidth, gap, scrollX, onPress }: Adventu
         <Text style={styles.cardTitle}>{track.title}</Text>
         <Text style={styles.cardDetail}>{track.detail}</Text>
         <View style={styles.tagRow}>
-          {track.tags.map((tag) => (
+          {track.tags.map(tag => (
             <View key={tag} style={[styles.tagChip, { borderColor: track.accent }]}>
               <Text style={[styles.tagChipText, { color: palette.night }]}>{tag}</Text>
             </View>
@@ -187,17 +190,17 @@ const AdventureCard = ({ track, idx, cardWidth, gap, scrollX, onPress }: Adventu
         </View>
       </Animated.View>
     </Pressable>
-  );
-};
+  )
+}
 
 export default function HomeScreen() {
-  const router = useRouter();
-  const scrollX = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((event) => {
-    scrollX.value = event.contentOffset.x;
-  });
-  const cardWidth = useMemo(() => Dimensions.get('window').width * 0.78, []);
-  const gap = 14;
+  const router = useRouter()
+  const scrollX = useSharedValue(0)
+  const onScroll = useAnimatedScrollHandler(event => {
+    scrollX.value = event.contentOffset.x
+  })
+  const cardWidth = useMemo(() => Dimensions.get('window').width * 0.78, [])
+  const gap = 14
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -215,7 +218,12 @@ export default function HomeScreen() {
               <Text style={styles.heroTitle}>挑一座岛，开启今天的冒险</Text>
               <Text style={styles.heroSub}>短节奏、跟读、手势三合一，5 分钟内进入学习状态。</Text>
             </View>
-            <View style={styles.avatarCard}>
+            <TouchableOpacity
+              onPress={() => {
+                router.push('/test')
+              }}
+              style={styles.avatarCard}
+            >
               <Text style={styles.avatarEmoji}>🦊</Text>
               <View style={styles.avatarMeta}>
                 <MaterialIcons name="bolt" size={14} color={palette.night} />
@@ -225,15 +233,18 @@ export default function HomeScreen() {
                 <MaterialIcons name="emoji-events" size={14} color={palette.night} />
                 <Text style={styles.avatarMetaText}>今日 1/3 站</Text>
               </View>
-            </View>
+            </TouchableOpacity>
           </View>
           <View style={styles.heroActions}>
-            <Pressable style={[styles.primaryBtn, { backgroundColor: palette.gold }]} onPress={() => router.push('/task/sound-chase' as any)}>
+            <Pressable
+              style={[styles.primaryBtn, { backgroundColor: palette.gold }]}
+              onPress={() => router.push('/task/sound-chase' as any)}
+            >
               <MaterialIcons name="play-arrow" size={18} color={palette.night} />
               <Text style={styles.primaryBtnText}>继续热身</Text>
             </Pressable>
             <View style={styles.heroBadges}>
-              {focusBadges.map((badge) => (
+              {focusBadges.map(badge => (
                 <View key={badge.label} style={[styles.heroBadge, { backgroundColor: 'rgba(255,255,255,0.85)' }]}>
                   <MaterialIcons name={badge.icon as any} size={16} color={badge.color} />
                   <Text style={[styles.heroBadgeText, { color: palette.night }]}>{badge.label}</Text>
@@ -244,7 +255,7 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.quickStrip}>
-          {tools.map((tool) => (
+          {tools.map(tool => (
             <Pressable key={tool.label} style={styles.toolCard}>
               <MaterialIcons name={tool.icon as any} size={18} color={palette.night} />
               <Text style={styles.toolCardText}>{tool.label}</Text>
@@ -300,7 +311,7 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
     </SafeAreaView>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
@@ -650,4 +661,4 @@ const styles = StyleSheet.create({
   tipText: {
     color: '#3D4E56',
   },
-});
+})

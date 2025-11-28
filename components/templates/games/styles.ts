@@ -232,6 +232,7 @@ export const styles = StyleSheet.create({
   targetRow: {
     flex: 1,
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 100,
     gap: 10,
@@ -246,11 +247,7 @@ export const styles = StyleSheet.create({
     fontSize: 60,
     color: palette.nightShade,
   },
-  slotActiveOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  slotActiveOverlay: StyleSheet.absoluteFillObject,
   draggable: {
     position: 'absolute',
     width: 72,

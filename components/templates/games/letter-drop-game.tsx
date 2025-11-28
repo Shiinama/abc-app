@@ -1,10 +1,10 @@
 import * as Speech from 'expo-speech'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Text, useWindowDimensions, View, type LayoutRectangle } from 'react-native'
+import { Text, View, type LayoutRectangle } from 'react-native'
 
 import { sleep } from '@/lib/utils'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
-import Animated, { clamp, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import type { TemplateGameProps } from './common'
 import { styles } from './styles'
 
@@ -78,10 +78,8 @@ const LetterFlash = ({
   const tx = useSharedValue(0)
   const ty = useSharedValue(0)
   const rotate = useSharedValue(0)
-  const { width, height } = useWindowDimensions()
-
-  const prevTranslationX = useSharedValue(0)
-  const prevTranslationY = useSharedValue(0)
+  const startX = useSharedValue(0)
+  const startY = useSharedValue(0)
 
   useEffect(() => {
     if (scatter) {
@@ -100,23 +98,18 @@ const LetterFlash = ({
   }))
 
   const pan = Gesture.Pan()
-    .minDistance(1)
     .onStart(() => {
-      prevTranslationX.value = tx.value
-      prevTranslationY.value = ty.value
+      startX.value = tx.value
+      startY.value = ty.value
     })
     .onUpdate(event => {
-      const maxTranslateX = width / 2 - 50
-      const maxTranslateY = height / 2 - 50
-
-      tx.value = clamp(prevTranslationX.value + event.translationX, -maxTranslateX, maxTranslateX)
-      ty.value = clamp(prevTranslationY.value + event.translationY, -maxTranslateY, maxTranslateY)
+      tx.value = startX.value + event.translationX
+      ty.value = startY.value + event.translationY
     })
-    .runOnJS(true)
 
   return (
     <GestureDetector gesture={pan}>
-      <Animated.View pointerEvents="none" style={[styles.slotActiveOverlay, animatedStyle]}>
+      <Animated.View style={[styles.slotActiveOverlay, animatedStyle]}>
         <Text style={[styles.slotGhostText, { color }]}>{char}</Text>
       </Animated.View>
     </GestureDetector>
@@ -214,6 +207,7 @@ const LetterDropGame = ({ accent, contentPack, rounds }: TemplateGameProps) => {
               key={char + idx}
               style={styles.targetSlot}
               onLayout={slotEvent => {
+                console.log(slotEvent.nativeEvent.layout)
                 slotLayouts.current[idx] = slotEvent.nativeEvent.layout
               }}
             >
