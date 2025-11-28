@@ -238,12 +238,18 @@ export const styles = StyleSheet.create({
   },
   targetSlot: {
     alignItems: 'center',
+    position: 'relative',
     justifyContent: 'center',
   },
   slotGhostText: {
     fontWeight: '900',
     fontSize: 60,
     color: palette.nightShade,
+  },
+  slotActiveOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   draggable: {
     position: 'absolute',
@@ -262,22 +268,5 @@ export const styles = StyleSheet.create({
   draggableText: {
     fontWeight: '900',
     fontSize: 32,
-  },
-  letterCueShell: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  letterCueText: {
-    fontWeight: '900',
-    fontSize: 76,
-    letterSpacing: 2,
-    textShadowColor: palette.night,
-    textShadowRadius: 18,
-    opacity: 0.9,
   },
 })
