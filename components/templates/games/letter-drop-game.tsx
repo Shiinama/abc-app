@@ -1,9 +1,8 @@
 import * as Speech from 'expo-speech'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Text, View } from 'react-native'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Text, View, type LayoutRectangle } from 'react-native'
 
 import { sleep } from '@/lib/utils'
-import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import type { TemplateGameProps } from './common'
 import { styles } from './styles'
@@ -46,10 +45,6 @@ const buildScatterTargets = (count: number, width: number, height: number) => {
     const angleDeg = directions[idx % directions.length] // 当前扇区角度（度）
     const angleRad = (angleDeg * Math.PI) / 180 // 弧度
 
-    console.log({
-      x: Math.cos(angleRad) * baseX, // 计算 x
-      y: Math.sin(angleRad) * baseY, // 计算 y
-    })
     const candidate = clampToBounds({
       x: Math.cos(angleRad) * baseX, // 计算 x
       y: Math.sin(angleRad) * baseY, // 计算 y
@@ -94,16 +89,10 @@ const LetterFlash = ({
     transform: [{ translateX: tx.value }, { translateY: ty.value }, { rotate: `${rotate.value}deg` }],
   }))
 
-  const panGesture = Gesture.Pan().onEnd(e => {
-    console.log('Pan ended', e)
-  })
-
   return (
-    <GestureDetector gesture={panGesture}>
-      <Animated.View pointerEvents="none" style={[styles.slotActiveOverlay, animatedStyle]}>
-        <Text style={[styles.slotGhostText, { color }]}>{char}</Text>
-      </Animated.View>
-    </GestureDetector>
+    <Animated.View pointerEvents="none" style={[styles.slotActiveOverlay, animatedStyle]}>
+      <Text style={[styles.slotGhostText, { color }]}>{char}</Text>
+    </Animated.View>
   )
 }
 
@@ -119,10 +108,35 @@ const LetterDropGame = ({ accent, contentPack, rounds }: TemplateGameProps) => {
   const letters = useMemo(() => word.split(''), [word])
 
   const targetRowOffset = useRef({ width: 0, height: 0 })
+  const slotLayouts = useRef<Record<number, LayoutRectangle>>({})
+
+  const computeScatterTranslations = useCallback((targets: ScatterTarget[]) => {
+    const { width, height } = targetRowOffset.current
+    if (!width || !height) {
+      return targets.map(target => ({ ...target, x: 0, y: 0 }))
+    }
+    const containerCenter = {
+      x: width / 2,
+      y: height / 2,
+    }
+
+    return targets.map((target, idx) => {
+      const layout = slotLayouts.current[idx]
+      if (!layout) return { ...target, x: 0, y: 0 }
+      const slotCenter = {
+        x: layout.x + layout.width / 2,
+        y: layout.y + layout.height / 2,
+      }
+
+      return {
+        angle: target.angle,
+        x: containerCenter.x + target.x - slotCenter.x,
+        y: containerCenter.y + target.y - slotCenter.y,
+      }
+    })
+  }, [])
 
   useEffect(() => {
-    let cancelled = false
-
     const speakLetter = (letter: string) =>
       new Promise<void>(resolve => {
         Speech.speak(letter, {
@@ -136,27 +150,25 @@ const LetterDropGame = ({ accent, contentPack, rounds }: TemplateGameProps) => {
       if (!letters.length) return
       setSpokenCount(0)
       setScatter(false)
-      setScatterTargets(letters.map(() => ({ x: 0, y: 0, angle: 0 })))
       for (let idx = 0; idx < letters.length; idx++) {
         setSpokenCount(idx + 1)
         await speakLetter(letters[idx])
-        if (cancelled) break
         await sleep(160)
       }
-      if (!cancelled) {
-        setScatterTargets(
-          buildScatterTargets(letters.length, targetRowOffset.current.width, targetRowOffset.current.height)
-        )
-        setScatter(true)
-      }
+      const rawTargets = buildScatterTargets(
+        letters.length,
+        targetRowOffset.current.width,
+        targetRowOffset.current.height
+      )
+      setScatterTargets(computeScatterTranslations(rawTargets))
+      setScatter(true)
     }
 
     sequence()
     return () => {
-      cancelled = true
       Speech.stop()
     }
-  }, [letters])
+  }, [])
 
   return (
     <View style={[styles.gameSurface]}>
@@ -171,7 +183,13 @@ const LetterDropGame = ({ accent, contentPack, rounds }: TemplateGameProps) => {
       >
         {letters.map((char, idx) => {
           return (
-            <View key={char + idx} style={styles.targetSlot}>
+            <View
+              key={char + idx}
+              style={styles.targetSlot}
+              onLayout={slotEvent => {
+                slotLayouts.current[idx] = slotEvent.nativeEvent.layout
+              }}
+            >
               <Text style={[styles.slotGhostText]}>{char}</Text>
               {idx < spokenCount && (
                 <LetterFlash
