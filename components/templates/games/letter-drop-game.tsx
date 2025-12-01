@@ -8,8 +8,9 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import type { TemplateGameProps } from './common'
 import { styles } from './styles'
 
-const SLOT_FONT_SIZE = 60
+const SLOT_FONT_SIZE = 80
 const MIN_LETTER_GAP = 20
+const SNAP_DISTANCE = 18
 
 type ScatterTarget = { x: number; y: number; angle: number }
 
@@ -80,6 +81,7 @@ const LetterFlash = ({
   const rotate = useSharedValue(0)
   const startX = useSharedValue(0)
   const startY = useSharedValue(0)
+  const locked = useSharedValue(false)
 
   useEffect(() => {
     if (scatter) {
@@ -99,12 +101,24 @@ const LetterFlash = ({
 
   const pan = Gesture.Pan()
     .onStart(() => {
+      if (locked.value) return
       startX.value = tx.value
       startY.value = ty.value
     })
     .onUpdate(event => {
+      if (locked.value) return
       tx.value = startX.value + event.translationX
       ty.value = startY.value + event.translationY
+    })
+    .onEnd(() => {
+      if (locked.value) return
+      const distanceFromOrigin = Math.hypot(tx.value, ty.value)
+      if (distanceFromOrigin < SNAP_DISTANCE) {
+        locked.value = true
+        tx.value = withTiming(0, { duration: 220, easing: Easing.out(Easing.quad) })
+        ty.value = withTiming(0, { duration: 220, easing: Easing.out(Easing.quad) })
+        rotate.value = withTiming(0, { duration: 240, easing: Easing.out(Easing.quad) })
+      }
     })
 
   return (
@@ -207,7 +221,6 @@ const LetterDropGame = ({ accent, contentPack, rounds }: TemplateGameProps) => {
               key={char + idx}
               style={styles.targetSlot}
               onLayout={slotEvent => {
-                console.log(slotEvent.nativeEvent.layout)
                 slotLayouts.current[idx] = slotEvent.nativeEvent.layout
               }}
             >

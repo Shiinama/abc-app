@@ -235,7 +235,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 100,
-    gap: 10,
+    gap: 4,
   },
   targetSlot: {
     alignItems: 'center',
@@ -244,26 +244,8 @@ export const styles = StyleSheet.create({
   },
   slotGhostText: {
     fontWeight: '900',
-    fontSize: 60,
+    fontSize: 80,
     color: palette.nightShade,
   },
-  slotActiveOverlay: StyleSheet.absoluteFillObject,
-  draggable: {
-    position: 'absolute',
-    width: 72,
-    height: 92,
-    borderRadius: 16,
-    borderWidth: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'transparent',
-    shadowColor: 'transparent',
-    shadowOpacity: 0,
-    shadowRadius: 0,
-    shadowOffset: { width: 0, height: 0 },
-  },
-  draggableText: {
-    fontWeight: '900',
-    fontSize: 32,
-  },
+  slotActiveOverlay: { ...StyleSheet.absoluteFillObject, zIndex: 2 },
 })
